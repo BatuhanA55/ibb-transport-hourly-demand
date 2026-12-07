@@ -1,0 +1,11 @@
+{
+  "name": "YBS405 Transport",
+  "dataColors": ["#2a78d6", "#eb6834", "#1baf7a", "#6b6a66", "#9ab7e6", "#f3a98a", "#8ad6b9", "#c9c7c0"],
+  "background": "#fcfcfb",
+  "foreground": "#0b0b0b",
+  "tableAccent": "#2a78d6",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI", "fontSize": 14, "color": "#0b0b0b" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#52514e" }
+  }
+}

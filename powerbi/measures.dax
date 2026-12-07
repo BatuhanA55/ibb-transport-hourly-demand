@@ -1,0 +1,44 @@
+// ===== YBS405 - Power BI measures =====
+// Tables: fact_hourly, fact_line_daily, dim_date, dim_transport, dim_line (+ q5_forecast_metrics)
+
+// ---- Base ----
+Passengers = SUM ( fact_hourly[passengers] )
+Trips = SUM ( fact_hourly[trips] )
+Days = DISTINCTCOUNT ( fact_hourly[date] )
+
+// Average passengers per day. With "hour" on the axis this is the average passengers per hour (Q1).
+Avg Passengers = DIVIDE ( [Passengers], [Days] )
+
+// ---- Q1: weekday vs weekend ----
+Weekend / Weekday Ratio =
+DIVIDE (
+    CALCULATE ( [Avg Passengers], dim_date[is_weekend] = TRUE () ),
+    CALCULATE ( [Avg Passengers], dim_date[is_weekend] = FALSE () )
+)
+
+// ---- Q2: transfers ----
+Transfer Passengers = CALCULATE ( [Passengers], fact_hourly[transfer_type] = "Transfer" )
+Transfer Share = DIVIDE ( [Transfer Passengers], [Passengers] )
+
+// ---- Q3: monthly change (mark dim_date as date table first) ----
+Avg Passengers Prev Month = CALCULATE ( [Avg Passengers], DATEADD ( dim_date[date], -1, MONTH ) )
+MoM % = DIVIDE ( [Avg Passengers] - [Avg Passengers Prev Month], [Avg Passengers Prev Month] )
+Avg Passengers Prev Year = CALCULATE ( [Avg Passengers], DATEADD ( dim_date[date], -1, YEAR ) )
+YoY % = DIVIDE ( [Avg Passengers] - [Avg Passengers Prev Year], [Avg Passengers Prev Year] )
+
+Unusual Days = CALCULATE ( DISTINCTCOUNT ( dim_date[date] ), dim_date[is_unusual] = TRUE () )
+
+// ---- Q4: concentration (use fact_line_daily; dim_line[line_key] on the rows) ----
+Line Passengers = SUM ( fact_line_daily[passengers] )
+Line Share = DIVIDE ( [Line Passengers], CALCULATE ( [Line Passengers], ALL ( dim_line ) ) )
+Line Rank = RANKX ( ALL ( dim_line[line_key] ), [Line Passengers], , DESC, Dense )
+Cumulative Line Share =
+VAR cur = [Line Passengers]
+RETURN
+    DIVIDE (
+        SUMX (
+            FILTER ( ALL ( dim_line[line_key] ), CALCULATE ( [Line Passengers] ) >= cur ),
+            CALCULATE ( [Line Passengers] )
+        ),
+        CALCULATE ( [Line Passengers], ALL ( dim_line ) )
+    )
